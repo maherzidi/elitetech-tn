@@ -50,6 +50,23 @@ function mergeColorSpecs(existing: unknown, colors: string[]): Record<string, un
   return specs;
 }
 
+function parseImages(formData: FormData): string[] {
+  const raw = String(formData.get("images") || "");
+  if (!raw) return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  return parsed
+    .filter((value): value is string => typeof value === "string")
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0)
+    .slice(0, 10);
+}
+
 // ---------- Produits ----------
 
 export async function createProduct(formData: FormData) {
@@ -67,6 +84,7 @@ export async function createProduct(formData: FormData) {
   const isFeatured = formData.get("isFeatured") === "on";
   const sellerCommission = parseFloat(String(formData.get("sellerCommission") || "0"));
   const colors = parseColors(formData);
+  const images = parseImages(formData);
 
   await prisma.product.create({
     data: {
@@ -82,7 +100,7 @@ export async function createProduct(formData: FormData) {
       categoryId,
       isFeatured,
       sellerCommission,
-      images: ["/images/placeholder-product.svg"],
+      images: images.length > 0 ? images : ["/images/placeholder-product.svg"],
       specs: colors.length > 0 ? { Couleurs: colors.join(", ") } : undefined,
     },
   });
@@ -107,6 +125,7 @@ export async function updateProduct(productId: string, formData: FormData) {
   const isActive = formData.get("isActive") === "on";
   const sellerCommission = parseFloat(String(formData.get("sellerCommission") || "0"));
   const colors = parseColors(formData);
+  const images = parseImages(formData);
 
   const existing = await prisma.product.findUnique({
     where: { id: productId },
@@ -114,23 +133,28 @@ export async function updateProduct(productId: string, formData: FormData) {
   });
   if (!existing) redirect("/admin/produits");
 
+  const data: Record<string, unknown> = {
+    name,
+    nameAr,
+    sku,
+    description,
+    price,
+    purchasePrice,
+    comparePrice: comparePriceRaw ? parseFloat(comparePriceRaw) : null,
+    stock,
+    categoryId,
+    isFeatured,
+    isActive,
+    sellerCommission,
+    specs: mergeColorSpecs(existing.specs, colors),
+  };
+  if (formData.has("images")) {
+    data.images = images.length > 0 ? images : ["/images/placeholder-product.svg"];
+  }
+
   await prisma.product.update({
     where: { id: productId },
-    data: {
-      name,
-      nameAr,
-      sku,
-      description,
-      price,
-      purchasePrice,
-      comparePrice: comparePriceRaw ? parseFloat(comparePriceRaw) : null,
-      stock,
-      categoryId,
-      isFeatured,
-      isActive,
-      sellerCommission,
-      specs: mergeColorSpecs(existing.specs, colors) as any,
-    },
+    data: data as any,
   });
 
   revalidatePath("/admin/produits");

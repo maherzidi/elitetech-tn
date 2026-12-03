@@ -54,7 +54,7 @@ export default function MobileMenu({
                     onClick={() => setOpenCat(openCat === cat.id ? null : cat.id)}
                   >
                     {locale === "ar" && cat.nameAr ? cat.nameAr : cat.name}
-                    <span>{openCat === cat.id ? "âˆ’" : "+"}</span>
+                    <span>{openCat === cat.id ? "−" : "+"}</span>
                   </button>
                   {openCat === cat.id && (
                     <div className="ml-3 flex flex-col">
@@ -88,7 +88,7 @@ export default function MobileMenu({
               )}
               <li>
                 <Link href="/reparation" onClick={() => setOpen(false)} className="block rounded px-2 py-2 font-bold text-ink hover:bg-black/5">
-                  RÃ©paration
+                  Réparation
                 </Link>
               </li>
             </ul>

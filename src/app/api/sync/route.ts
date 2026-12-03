@@ -38,7 +38,7 @@ const slugify = (v: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 70) || "divers";
 
-// Certains noms arrivent de la caisse deja casses ("clÃ© usb"). On les repare.
+// Certains noms arrivent de la caisse deja casses ("clé usb"). On les repare.
 function fixMojibake(value: unknown): string {
   const s = String(value ?? "");
   if (!/[ÃÂ]/.test(s)) return s;

@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import type { Metadata } from "next";
 import { getAdminSession } from "@/lib/auth";
 import { logoutAction } from "./actions";
+
+export const metadata: Metadata = {
+  title: "Administration EliteTech",
+  robots: { index: false, follow: false, nocache: true },
+};
 
 const NAV = [
   { href: "/admin", label: "Tableau de bord", icon: "📊" },

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useCart } from "./CartProvider";
 import { useLanguage } from "./LanguageProvider";
 import { formatPrice, formatPriceOrAsk } from "@/lib/format";
@@ -28,7 +29,18 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
   const displayName = locale === "ar" && product.nameAr ? product.nameAr : product.name;
   const status = productStatus(product.stock, product.specs);
   const inStock = status === "in_stock";
-  const needsColorChoice = (product.colors?.length ?? 0) > 1;
+  const colors = product.colors ?? [];
+  // Avec plusieurs coloris, on laisse choisir directement depuis la carte :
+  // plus besoin d'ouvrir la fiche pour un simple ajout au panier.
+  const [color, setColor] = useState<string | null>(colors[0] ?? null);
+
+  useEffect(() => {
+    setColor((current) => {
+      if (current && colors.includes(current)) return current;
+      return colors[0] ?? null;
+    });
+  }, [colors.join("|")]);
+
   const statusClass =
     status === "in_stock"
       ? "text-green-600"
@@ -61,17 +73,28 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
         <span className={`text-xs font-medium ${statusClass}`}>
           {statusLabel(status, locale)}
         </span>
-        {needsColorChoice ? (
-          <Link href={`/produits/${product.slug}`} className="btn-dark mt-1 w-full">
-            {locale === "ar" ? "اختر اللون" : "Choisir la couleur"}
-          </Link>
-        ) : !inStock ? (
+        {colors.length > 1 && (
+          <label className="mt-1 block">
+            <span className="sr-only">{locale === "ar" ? "اللون" : "Couleur"}</span>
+            <select
+              value={color ?? ""}
+              onChange={(e) => setColor(e.target.value)}
+              className="w-full rounded-md border border-black/10 bg-white px-2 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-accent"
+            >
+              {colors.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {!inStock ? (
           <Link href={`/produits/${product.slug}`} className="btn-dark mt-1 w-full">
             {t("view_product")}
           </Link>
         ) : (
           <button
-            disabled={!inStock}
             onClick={() =>
               addItem({
                 productId: product.id,
@@ -81,7 +104,7 @@ export default function ProductCard({ product }: { product: ProductCardData }) {
                 price: product.price,
                 image,
                 stock: product.stock,
-                color: product.colors?.[0] ?? null,
+                color: colors.length > 0 ? color : null,
               })
             }
             className="btn-dark mt-1 w-full disabled:bg-ink/20"

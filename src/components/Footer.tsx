@@ -22,13 +22,10 @@ export default async function Footer() {
         </div>
         <div className="card flex flex-col gap-3 bg-white/5 p-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="font-semibold text-white">Espaces professionnels</p>
-            <p className="text-sm text-white/60">Administration, stock, vendeurs et commissions.</p>
+            <p className="font-semibold text-white">Espace vendeur</p>
+            <p className="text-sm text-white/60">Programme vendeur, suivi des ventes et commissions.</p>
           </div>
           <div className="flex shrink-0 gap-2">
-            <Link href="/admin-login" className="btn-dark">
-              Administration
-            </Link>
             <Link href="/vendeur-connexion" className="btn-primary">
               Espace vendeur
             </Link>

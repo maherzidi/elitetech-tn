@@ -40,7 +40,7 @@ export default function CategoryNav({
                 {locale === "ar" && cat.nameAr ? cat.nameAr : cat.name}
                 {cat.children.length > 0 && (
                   <span className="ml-1 text-[10px] text-ink/40" aria-hidden="true">
-                    â–¾
+                    ▾
                   </span>
                 )}
               </Link>
@@ -72,7 +72,7 @@ export default function CategoryNav({
           )}
           <li className="shrink-0">
             <Link href="/reparation" className="flex h-10 items-center px-2 text-ink hover:text-accent">
-              RÃ©paration
+              Réparation
             </Link>
           </li>
         </ul>

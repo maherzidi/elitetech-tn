@@ -36,6 +36,7 @@ export default async function EditProductPage({ params }: { params: { id: string
           isActive: product.isActive,
           sellerCommission: Number(product.sellerCommission),
           colors: productColors(product.specs),
+          images: product.images,
         }}
       />
     </div>
