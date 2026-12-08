@@ -15,15 +15,23 @@ const SHOWCASE: { sku: string; label: string; image: string }[] = [
   { sku: "20000014", label: "OPPO A6c 4/128", image: "/images/products/oppo-a6c.webp" },
 ];
 
+// Chargeurs PC mis en avant juste après les téléphones (surtout sur mobile).
+// L'ordre de ce tableau est l'ordre d'affichage.
+const CHARGER_SKUS = ["PC-DELL-45W", "PC-LENOVO-45W", "PC-ACER-45W", "PC-ASUS-45W-33W"];
+
 export default async function HomePage() {
-  const [featured, showcaseProducts] = await Promise.all([
+  const [featured, showcaseProducts, chargerProducts] = await Promise.all([
     prisma.product.findMany({
-      where: { isActive: true, isFeatured: true },
+      where: { isActive: true, isFeatured: true, sku: { notIn: CHARGER_SKUS } },
       orderBy: { createdAt: "desc" },
       take: 8,
     }),
     prisma.product.findMany({
       where: { isActive: true, sku: { in: SHOWCASE.map((item) => item.sku) } },
+      include: { brand: true },
+    }),
+    prisma.product.findMany({
+      where: { isActive: true, stock: { gt: 0 }, sku: { in: CHARGER_SKUS } },
       include: { brand: true },
     }),
   ]);
@@ -60,5 +68,24 @@ export default async function HomePage() {
     ];
   });
 
-  return <HomeClient featured={serializedFeatured} showcase={showcase} />;
+  const chargerBySku = new Map(chargerProducts.map((p) => [p.sku, p]));
+  const chargers = CHARGER_SKUS.flatMap((sku) => {
+    const product = chargerBySku.get(sku);
+    if (!product) return [];
+    return [
+      {
+        id: product.id,
+        name: product.name,
+        nameAr: product.nameAr,
+        slug: product.slug,
+        sku: product.sku,
+        price: Number(product.price),
+        stock: product.stock,
+        images: product.images,
+        brand: product.brand?.name || "",
+      },
+    ];
+  });
+
+  return <HomeClient featured={serializedFeatured} showcase={showcase} chargers={chargers} />;
 }
