@@ -62,6 +62,15 @@ const NAME_OVERRIDES: Record<string, string> = {
   "20000002": "Enceinte Bluetooth ROMIS RM-S213 LED",
 };
 
+// Prix impose cote site : les 4 chargeurs PC sont vendus 37 DT.
+// Ainsi une synchronisation depuis la caisse ne peut pas les remettre a 40 DT.
+const PRICE_OVERRIDES: Record<string, number> = {
+  "PC-DELL-45W": 37,
+  "PC-LENOVO-45W": 37,
+  "PC-ACER-45W": 37,
+  "PC-ASUS-45W-33W": 37,
+};
+
 async function uniqueCategorySlug(base: string) {
   let candidate = base.slice(0, 70) || "divers";
   let i = 2;
@@ -165,7 +174,7 @@ async function handleProduct(p: Ev) {
     externalId,
     sku,
     name,
-    price: num(p.price),
+    price: PRICE_OVERRIDES[sku] ?? num(p.price),
     purchasePrice: num(p.buy),
     lowStockAlert: Math.max(0, Math.trunc(num(p.min, 3))),
     categoryId: category?.id ?? null,

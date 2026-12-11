@@ -19,10 +19,10 @@ export type ChargerCard = {
   brand: string;
 };
 
-/** "Chargeur PC Dell 45W (19.5V - 2.31A)" -> "Dell 45W" */
+/** "Chargeur adaptable PC Dell 45W (19.5V - 2.31A)" -> "Dell 45W" */
 function shortLabel(charger: ChargerCard) {
-  const match = charger.name.match(/Chargeur PC\s+([A-Za-z]+)/i);
-  const brand = match?.[1] ?? charger.brand ?? charger.name;
+  const match = charger.name.match(/PC\s+([A-Za-z]+)/i);
+  const brand = charger.brand || match?.[1] || charger.name;
   const power = /33W/.test(charger.name) ? "45W / 33W" : "45W";
   return `${brand} ${power}`;
 }
