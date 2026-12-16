@@ -24,22 +24,23 @@ export default function SearchBar() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="relative w-full max-w-xl">
+    <form onSubmit={handleSubmit} className="relative w-full">
       <input
         type="search"
         value={q}
         onChange={(e) => setQ(e.target.value)}
         aria-label={t("search_placeholder")}
         placeholder={t("search_placeholder")}
-        className="w-full rounded-md border-0 py-2.5 pl-4 pr-11 text-sm text-ink placeholder:text-ink/40 focus:outline-none focus:ring-2 focus:ring-amber"
+        className="h-11 w-full rounded-full border border-black/10 bg-[#F7F7F8] pl-5 pr-16 text-sm text-ink outline-none transition placeholder:text-ink/40 focus:border-accent/60 focus:bg-white focus:ring-4 focus:ring-accent/10 sm:h-12"
       />
       <button
         type="submit"
         aria-label="Rechercher"
-        className="absolute inset-y-0 right-0 flex items-center px-3 text-navy-900/70 hover:text-accent"
+        className="absolute right-1.5 top-1/2 flex h-8 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-accent text-white transition hover:bg-accent-dark sm:h-9 sm:w-12"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 10.5A6.5 6.5 0 114 10.5a6.5 6.5 0 0113 0z" />
+        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.4" />
+          <path d="m16 16 4.2 4.2" strokeLinecap="round" />
         </svg>
       </button>
     </form>
