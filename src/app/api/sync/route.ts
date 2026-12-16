@@ -60,15 +60,19 @@ const normName = (v: string) =>
 const NAME_OVERRIDES: Record<string, string> = {
   "20000010": "HONOR X5c Plus 4/128",
   "20000002": "Enceinte Bluetooth ROMIS RM-S213 LED",
+  "6971034805104": "Enceinte filaire Uoudio U-500",
 };
 
-// Prix impose cote site : les 4 chargeurs PC sont vendus 37 DT.
-// Ainsi une synchronisation depuis la caisse ne peut pas les remettre a 40 DT.
+// Prix applique uniquement a la CREATION d'un produit (ou si son prix site est
+// encore a 0). Ensuite le prix est gere depuis le panneau d'administration et
+// n'est plus jamais ecrase par une synchronisation de la caisse.
 const PRICE_OVERRIDES: Record<string, number> = {
-  "PC-DELL-45W": 37,
-  "PC-LENOVO-45W": 37,
-  "PC-ACER-45W": 37,
-  "PC-ASUS-45W-33W": 37,
+  "PC-DELL-45W": 45,
+  "PC-LENOVO-45W": 45,
+  "PC-ACER-45W": 45,
+  "PC-ASUS-45W-33W": 45,
+  "PC-HP-45W": 45,
+  "6971034805104": 25,
 };
 
 async function uniqueCategorySlug(base: string) {
@@ -170,11 +174,11 @@ async function handleProduct(p: Ev) {
     where: { OR: [{ externalId }, { sku }] },
   });
 
+  const sitePrice = PRICE_OVERRIDES[sku] ?? num(p.price);
   const data = {
     externalId,
     sku,
     name,
-    price: PRICE_OVERRIDES[sku] ?? num(p.price),
     purchasePrice: num(p.buy),
     lowStockAlert: Math.max(0, Math.trunc(num(p.min, 3))),
     categoryId: category?.id ?? null,
@@ -183,11 +187,17 @@ async function handleProduct(p: Ev) {
   };
 
   if (existing) {
-    await prisma.product.update({ where: { id: existing.id }, data });
+    // Le prix saisi dans le panneau d'administration est prioritaire :
+    // la synchronisation caisse ne le modifie que s'il n'a pas encore ete fixe.
+    await prisma.product.update({
+      where: { id: existing.id },
+      data: Number(existing.price) > 0 ? data : { ...data, price: sitePrice },
+    });
   } else {
     await prisma.product.create({
       data: {
         ...data,
+        price: sitePrice,
         slug: `${slugify(name)}-${slugify(externalId)}`.slice(0, 90),
       },
     });

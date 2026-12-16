@@ -21,9 +21,15 @@ const SHOWCASE_IMAGE_OVERRIDES: Record<string, string> = {
   "20000010": "/images/products/honor-x5c-plus-2026.png",
 };
 
-// Chargeurs PC mis en avant juste aprÃ¨s les tÃ©lÃ©phones (surtout sur mobile).
-// L'ordre de ce tableau est l'ordre d'affichage.
-const CHARGER_SKUS = ["PC-DELL-45W", "PC-LENOVO-45W", "PC-ACER-45W", "PC-ASUS-45W-33W"];
+// Chargeurs PC mis en avant juste apres les telephones (surtout sur mobile),
+// separes en deux groupes : 45W et 33W. L'ordre est l'ordre d'affichage.
+const CHARGER_SKUS = [
+  "PC-DELL-45W",
+  "PC-LENOVO-45W",
+  "PC-ACER-45W",
+  "PC-HP-45W",
+  "PC-ASUS-45W-33W",
+];
 
 export default async function HomePage() {
   const [featured, showcaseProducts, chargerProducts] = await Promise.all([
@@ -90,6 +96,7 @@ export default async function HomePage() {
         stock: product.stock,
         images: product.images,
         brand: product.brand?.name || "",
+        wattage: /33W/.test(product.name) ? ("33W" as const) : ("45W" as const),
       },
     ];
   });

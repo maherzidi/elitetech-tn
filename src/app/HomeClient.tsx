@@ -19,14 +19,17 @@ export type ChargerCard = {
   stock: number;
   images: string[];
   brand: string;
+  wattage: "45W" | "33W";
 };
+
+function chargerBrand(charger: ChargerCard) {
+  const match = charger.name.match(/PC\s+([A-Za-z]+)/i);
+  return (charger.brand || match?.[1] || charger.name).trim();
+}
 
 /** "Chargeur adaptable PC Dell 45W (19.5V - 2.31A)" -> "Dell 45W" */
 function shortLabel(charger: ChargerCard) {
-  const match = charger.name.match(/PC\s+([A-Za-z]+)/i);
-  const brand = charger.brand || match?.[1] || charger.name;
-  const power = /33W/.test(charger.name) ? "45W / 33W" : "45W";
-  return `${brand} ${power}`;
+  return `${chargerBrand(charger)} ${charger.wattage}`;
 }
 
 function LaptopIllustration() {
@@ -61,6 +64,12 @@ export default function HomeClient({
 }) {
   const { locale } = useLanguage();
   const isArabic = locale === "ar";
+  const chargerGroups = (["45W", "33W"] as const)
+    .map((wattage) => ({
+      wattage,
+      items: chargers.filter((charger) => charger.wattage === wattage),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <div className="bg-white">
@@ -165,73 +174,92 @@ export default function HomeClient({
         </div>
       </section>
 
-      {/* Chargeurs PC : juste apres les telephones, surtout sur mobile */}
-      {chargers.length > 0 && (
+      {/* Chargeurs PC : juste apres les telephones, surtout sur mobile.
+          Groupes separes 45W et 33W, chacun dans son propre bloc. */}
+      {chargerGroups.length > 0 && (
         <section className="pt-8 md:pt-10">
-          <div className="container-page">
-            <div className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent">
-                    <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                      <rect x="6" y="7" width="12" height="13" rx="2.5" />
-                      <path d="M9.5 7V3.5M14.5 7V3.5M12 12v3M10.5 20v1.5M13.5 20v1.5" strokeLinecap="round" />
-                    </svg>
-                  </span>
-                  <div>
-                    <h2 className="font-sora text-lg font-extrabold text-ink sm:text-xl">
-                      {isArabic ? "شواحن الحاسوب" : "Chargeurs PC"}{" "}
-                      <span className="text-accent">45W</span>
-                    </h2>
-                    <p className="text-[11.5px] text-ink/50">
-                      {isArabic
-                        ? "Dell، Lenovo، Acer، Asus — بسعر 37 د.ت فقط."
-                        : "Dell, Lenovo, Acer, Asus — à seulement 37 DT, garantis."}
-                    </p>
+          <div className="container-page space-y-4">
+            {chargerGroups.map((group) => {
+              const brandsList = Array.from(new Set(group.items.map(chargerBrand)));
+              const prices = group.items.map((charger) => charger.price);
+              const minPrice = Math.min(...prices);
+              const allSamePrice = prices.every((price) => price === prices[0]);
+              const minPriceLabel = formatPrice(minPrice)
+                .replace(".000", "")
+                .replace("DT", isArabic ? "د.ت" : "DT");
+              return (
+                <div
+                  key={group.wattage}
+                  className="rounded-2xl border border-black/5 bg-white p-4 shadow-sm sm:p-5"
+                >
+                  <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent">
+                        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                          <rect x="6" y="7" width="12" height="13" rx="2.5" />
+                          <path d="M9.5 7V3.5M14.5 7V3.5M12 12v3M10.5 20v1.5M13.5 20v1.5" strokeLinecap="round" />
+                        </svg>
+                      </span>
+                      <div>
+                        <h2 className="font-sora text-lg font-extrabold text-ink sm:text-xl">
+                          {isArabic ? "شواحن الحاسوب" : "Chargeurs PC"}{" "}
+                          <span className="text-accent">{group.wattage}</span>
+                        </h2>
+                        <p className="text-[11.5px] text-ink/50">
+                          {isArabic
+                            ? `${brandsList.join("، ")} — ${
+                                allSamePrice ? `بسعر ${minPriceLabel} فقط` : `ابتداءً من ${minPriceLabel}`
+                              }.`
+                            : `${brandsList.join(", ")} — ${
+                                allSamePrice ? `à seulement ${minPriceLabel}, garantis` : `à partir de ${minPriceLabel}`
+                              }.`}
+                        </p>
+                      </div>
+                    </div>
+                    <Link
+                      href="/categories/informatique/informatique-accessoires-et-peripheriques"
+                      className="rounded-full border border-black/10 px-4 py-2 text-[11.5px] font-bold text-ink transition hover:border-accent hover:text-accent"
+                    >
+                      {isArabic ? "عرض الكل ←" : "Tout voir →"}
+                    </Link>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                    {group.items.map((charger) => {
+                      const image = charger.images?.[0] || "/images/placeholder-product.svg";
+                      return (
+                        <Link
+                          key={charger.id}
+                          href={`/produits/${charger.slug}`}
+                          className="group flex flex-col items-center gap-2 overflow-hidden rounded-xl border border-black/5 bg-[#FAFAFA] p-3 text-center transition hover:border-accent/30 hover:bg-white hover:shadow-md sm:flex-row sm:items-center sm:gap-3 sm:p-2.5 sm:text-left"
+                        >
+                          <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white sm:h-[68px] sm:w-[68px]">
+                            <Image
+                              src={image}
+                              alt={charger.name}
+                              fill
+                              sizes="80px"
+                              className="object-contain p-1 transition-transform duration-300 group-hover:scale-[1.05]"
+                            />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="truncate text-[12.5px] font-bold text-ink">
+                              {shortLabel(charger)}
+                            </p>
+                            <p className="hidden truncate text-[10.5px] text-ink/45 sm:block">
+                              {isArabic ? "ضمان · توصيل 24-48 ساعة" : "Garantie · Livraison 24-48h"}
+                            </p>
+                            <p className="mt-0.5 font-sora text-base font-extrabold text-accent sm:mt-1">
+                              {formatPrice(charger.price).replace(".000", "")}
+                            </p>
+                          </div>
+                        </Link>
+                      );
+                    })}
                   </div>
                 </div>
-                <Link
-                  href="/categories/informatique/informatique-accessoires-et-peripheriques"
-                  className="rounded-full border border-black/10 px-4 py-2 text-[11.5px] font-bold text-ink transition hover:border-accent hover:text-accent"
-                >
-                  {isArabic ? "عرض الكل ←" : "Tout voir →"}
-                </Link>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-                {chargers.map((charger) => {
-                  const image = charger.images?.[0] || "/images/placeholder-product.svg";
-                  return (
-                    <Link
-                      key={charger.id}
-                      href={`/produits/${charger.slug}`}
-                      className="group flex flex-col items-center gap-2 overflow-hidden rounded-xl border border-black/5 bg-[#FAFAFA] p-3 text-center transition hover:border-accent/30 hover:bg-white hover:shadow-md sm:flex-row sm:items-center sm:gap-3 sm:p-2.5 sm:text-left"
-                    >
-                      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-white sm:h-[68px] sm:w-[68px]">
-                        <Image
-                          src={image}
-                          alt={charger.name}
-                          fill
-                          sizes="80px"
-                          className="object-contain p-1 transition-transform duration-300 group-hover:scale-[1.05]"
-                        />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="truncate text-[12.5px] font-bold text-ink">
-                          {shortLabel(charger)}
-                        </p>
-                        <p className="hidden truncate text-[10.5px] text-ink/45 sm:block">
-                          {isArabic ? "ضمان · توصيل 24-48 ساعة" : "Garantie · Livraison 24-48h"}
-                        </p>
-                        <p className="mt-0.5 font-sora text-base font-extrabold text-accent sm:mt-1">
-                          {formatPrice(charger.price).replace(".000", "")}
-                        </p>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
+              );
+            })}
           </div>
         </section>
       )}

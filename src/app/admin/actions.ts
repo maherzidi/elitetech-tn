@@ -105,6 +105,7 @@ export async function createProduct(formData: FormData) {
     },
   });
 
+  revalidatePath("/", "layout");
   revalidatePath("/admin/produits");
   redirect("/admin/produits");
 }
@@ -129,7 +130,7 @@ export async function updateProduct(productId: string, formData: FormData) {
 
   const existing = await prisma.product.findUnique({
     where: { id: productId },
-    select: { specs: true },
+    select: { specs: true, slug: true },
   });
   if (!existing) redirect("/admin/produits");
 
@@ -157,13 +158,18 @@ export async function updateProduct(productId: string, formData: FormData) {
     data: data as any,
   });
 
+  // Le prix (et toute autre modification) doit apparaitre immediatement
+  // partout sur le site : accueil, listes, categories et fiche produit.
+  revalidatePath("/", "layout");
   revalidatePath("/admin/produits");
+  revalidatePath(`/produits/${existing.slug}`);
   redirect("/admin/produits");
 }
 
 export async function deleteProduct(productId: string) {
   await requireAdmin();
   await prisma.product.delete({ where: { id: productId } });
+  revalidatePath("/", "layout");
   revalidatePath("/admin/produits");
 }
 
@@ -216,6 +222,7 @@ export async function adjustStock(formData: FormData) {
     }),
   ]);
 
+  revalidatePath("/", "layout");
   revalidatePath("/admin/stock");
   revalidatePath("/admin/produits");
 }
